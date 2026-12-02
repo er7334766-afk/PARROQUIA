@@ -1,37 +1,23 @@
-# figma-make-app
+# Sistema Parroquial
 
-React + Vite + Tailwind CSS project running inside Figma Make.
+## Desarrollo
 
-## Development Server
+El proyecto está organizado como un workspace de pnpm. El comando `pnpm dev` desde la raíz inicia el frontend; el servidor Vite del preview de Figma Make usa el puerto configurado por el entorno (8443 por defecto).
 
-A Vite development server is **already running** on `$PORT` (default 8443). You don't need to start it manually.
+## Estructura del proyecto
 
-- Preview URL: The user can access the running app through the preview panel
-- Hot reload: Changes to source files are reflected immediately
+- `frontend/src/main.tsx` - Entrada React; importa `frontend/src/index.css` y monta `frontend/src/App.tsx`.
+- `frontend/` - Aplicación web React, recursos públicos, configuración de Vite y dependencias del frontend.
+- `backend/` - API Node.js/Express y acceso a PostgreSQL. `DATABASE_URL` es un secreto del backend; nunca debe exponerse al frontend.
+- `database/` - Esquema SQL y scripts para aplicar/verificarlo.
+- `.figma/` - Configuración y tareas del preview de Figma Make.
+- `package.json` y `pnpm-workspace.yaml` - Comandos y configuración del workspace.
 
-## Project Structure
+## Dependencias y estilos
 
-This is the canonical project structure. Start with task-relevant files below. Only follow imports or inspect other files when required, when a documented path is missing, or when the repository contradicts this guide.
+- Frontend: React 19, Vite 8, TypeScript, Tailwind CSS v4 y oxfmt. Las dependencias se declaran en `frontend/package.json`.
+- Backend: Node.js 22 o superior, Express y `pg`. Las dependencias se declaran en `backend/package.json`.
+- Tailwind CSS v4 se importa en `frontend/src/index.css`. Mantén las reglas globales dentro de `@layer base` para que las utilidades de Tailwind puedan sobrescribirlas.
+- La configuración de Vite y el alias `@` están en `frontend/vite.config.ts`; las rutas de TypeScript están en `frontend/tsconfig.json`.
 
-- `src/main.tsx` - React entrypoint; imports `src/index.css` and mounts `src/App.tsx` into the `#root` element
-- `src/App.tsx` - Primary application component and the usual starting point for UI work
-- `src/index.css` - Global CSS entrypoint and Tailwind CSS v4 import
-- `index.html` - Vite HTML shell containing the `#root` element and loading `src/main.tsx`
-- `package.json` - Project dependencies and the Vite build, development, preview, and formatting scripts
-- `vite.config.ts` - Vite configuration with React, Tailwind CSS v4, and Figma Make plugins plus the `@` alias for `src`
-- `.mise.toml` - Toolchain versions for Node.js and pnpm
-
-## Dependencies
-
-- Runtime: React 19 and React DOM 19
-- Styling: Tailwind CSS v4 with the `@tailwindcss/vite` plugin
-- Build tooling: Vite 8, TypeScript 5.7, and `@vitejs/plugin-react`
-- Formatting: oxfmt
-
-## Styling
-
-This project uses **Tailwind CSS v4** through the `@tailwindcss/vite` plugin configured in `vite.config.ts`. `src/index.css` imports Tailwind with `@import 'tailwindcss';`. Use Tailwind utility classes directly in JSX and put global CSS or Tailwind v4 theme customization in `src/index.css`. This scaffold does not need a Tailwind config file or PostCSS config.
-
-`src/main.tsx` imports `src/index.css`, so global font wiring belongs in `src/index.css`. Keep CSS `@import` statements first, then add any `@font-face` rules and font-family defaults there.
-
-Tailwind emits utility classes in `@layer utilities`, and CSS outside any cascade layer overrides every layer regardless of specificity. Put global element styles, such as resets and defaults for `body`, headings, `button`, or `input`, inside `@layer base { ... }` so utility classes on those elements still apply. Tailwind's Preflight already applies `box-sizing: border-box`, removes default margins, and sets `font: inherit` on form controls, so do not repeat those rules.
+El esquema de la base se encuentra en `database/esquema-base-datos.sql`. La base PostgreSQL es un servicio externo de Render; no se crea ni se almacena dentro del repositorio.

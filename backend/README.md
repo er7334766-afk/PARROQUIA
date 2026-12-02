@@ -36,4 +36,4 @@ Render proporciona `NODE_ENV=production` para el servicio. No es necesario confi
 - `GET /health`: confirma que el proceso HTTP está activo.
 - `GET /health/db`: ejecuta `SELECT 1` para comprobar la conexión PostgreSQL; devuelve HTTP 503 si la base no está disponible.
 
-Este servicio todavía no contiene rutas CRUD ni aplica el esquema automáticamente. Aplica el esquema de [../esquema-base-datos.sql](../esquema-base-datos.sql) una sola vez antes de conectar módulos funcionales.
+Este servicio todavía no contiene rutas CRUD ni aplica migraciones automáticamente al arrancar. El esquema está documentado en [../database/esquema-base-datos.sql](../database/esquema-base-datos.sql); para preparar otra base, usa los scripts de `../database/scripts/`.
