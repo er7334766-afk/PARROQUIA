@@ -1,7 +1,5 @@
 node_modules/
 dist/
-/instaladores/
-/build/
 .cache/
 .env*
 !.env.example
