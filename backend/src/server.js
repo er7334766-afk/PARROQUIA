@@ -60,6 +60,26 @@ app.get("/health/db", async (_request, response) => {
   }
 });
 
+app.get("/parroquias", async (_request, response) => {
+  try {
+    const resultado = await pool.query(
+      `SELECT id, nombre
+       FROM parroquias
+       ORDER BY nombre`
+    );
+
+    return response.status(200).json({
+      parroquias: resultado.rows,
+    });
+  } catch (error) {
+    console.error("Error al consultar parroquias:", error.message);
+
+    return response.status(500).json({
+      error: "No se pudieron consultar las parroquias.",
+    });
+  }
+});
+
 app.use((_request, response) => {
   response.status(404).json({ error: "Ruta no encontrada." });
 });
