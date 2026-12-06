@@ -1,3 +1,4 @@
+
 import cors from "cors";
 import express from "express";
 import pg from "pg";
@@ -61,14 +62,12 @@ app.use(
 
 app.use(express.json({ limit: "1mb" }));
 
-
 app.get("/health", (_request, response) => {
   response.status(200).json({
     status: "ok",
     service: "parroquia-api",
   });
 });
-
 
 app.get("/health/db", async (_request, response) => {
   try {
@@ -91,7 +90,6 @@ app.get("/health/db", async (_request, response) => {
   }
 });
 
-
 app.get("/parroquias", async (_request, response) => {
   try {
     const resultado = await pool.query(
@@ -111,7 +109,6 @@ app.get("/parroquias", async (_request, response) => {
     });
   }
 });
-
 
 app.get("/feligreses/buscar", async (request, response) => {
   const termino = String(request.query.q ?? "").trim();
@@ -158,7 +155,6 @@ app.get("/feligreses/buscar", async (request, response) => {
   }
 });
 
-
 app.post("/sacramentos", async (request, response) => {
   const {
     tipo_sacramento,
@@ -184,8 +180,8 @@ app.post("/sacramentos", async (request, response) => {
   ];
 
   const esIdValido = (id) =>
-  (typeof id === "string" || typeof id === "number") &&
-  /^[1-9]\d*$/.test(String(id));
+    (typeof id === "string" || typeof id === "number") &&
+    /^[1-9]\d*$/.test(String(id));
 
   if (!tiposPermitidos.includes(tipo_sacramento)) {
     return response.status(400).json({
@@ -205,18 +201,25 @@ app.post("/sacramentos", async (request, response) => {
     });
   }
 
+  // Los sacramentos distintos al matrimonio pueden registrarse
+  // con un feligrés existente o con una persona nueva.
   if (
     tipo_sacramento !== "matrimonio" &&
+    feligres_id !== null &&
+    feligres_id !== undefined &&
     !esIdValido(feligres_id)
   ) {
     return response.status(400).json({
-      error: "Debe seleccionar al feligrés del sacramento.",
+      error: "El ID del feligrés no es válido.",
     });
   }
 
+  // En matrimonio, el registro principal no tiene un feligrés asociado.
+  // Los contrayentes se guardan como participantes.
   if (
     tipo_sacramento === "matrimonio" &&
-    feligres_id !== null
+    feligres_id !== null &&
+    feligres_id !== undefined
   ) {
     return response.status(400).json({
       error: "El matrimonio debe guardar los contrayentes como participantes.",
@@ -231,7 +234,8 @@ app.post("/sacramentos", async (request, response) => {
 
   for (const participante of participantes) {
     if (
-      !participante.rol_participacion ||
+      typeof participante.rol_participacion !== "string" ||
+      !participante.rol_participacion.trim() ||
       typeof participante.nombre_completo !== "string" ||
       !participante.nombre_completo.trim()
     ) {
@@ -251,6 +255,29 @@ app.post("/sacramentos", async (request, response) => {
     }
   }
 
+  // Validar que cada sacramento tenga los datos de su titular.
+  // El titular puede ser un feligrés existente o una persona nueva.
+  const rolesTitular = {
+    bautismo: "bautizado",
+    comunion: "comulgante",
+    confirmacion: "confirmado",
+  };
+
+  if (tipo_sacramento !== "matrimonio") {
+    const titular = participantes.find(
+      (participante) =>
+        participante.rol_participacion === rolesTitular[tipo_sacramento]
+    );
+
+    if (!titular || !titular.nombre_completo.trim()) {
+      return response.status(400).json({
+        error: "Debe ingresar los datos de la persona del sacramento.",
+      });
+    }
+  }
+
+  // En matrimonio se requieren los dos contrayentes.
+  // Cada uno puede ser un feligrés existente o una persona nueva.
   if (tipo_sacramento === "matrimonio") {
     const esposo = participantes.find(
       (participante) => participante.rol_participacion === "esposo"
@@ -261,12 +288,25 @@ app.post("/sacramentos", async (request, response) => {
     );
 
     if (
-      !esposo?.feligres_id ||
-      !esposa?.feligres_id ||
+      !esposo?.nombre_completo?.trim() ||
+      !esposa?.nombre_completo?.trim()
+    ) {
+      return response.status(400).json({
+        error: "Debe ingresar los datos del esposo y de la esposa.",
+      });
+    }
+
+    // Si ambos fueron seleccionados de Feligreses,
+    // no pueden ser la misma persona.
+    if (
+      esposo.feligres_id !== null &&
+      esposo.feligres_id !== undefined &&
+      esposa.feligres_id !== null &&
+      esposa.feligres_id !== undefined &&
       String(esposo.feligres_id) === String(esposa.feligres_id)
     ) {
       return response.status(400).json({
-        error: "Debe seleccionar dos feligreses diferentes como contrayentes.",
+        error: "Los contrayentes deben ser dos feligreses diferentes.",
       });
     }
   }
@@ -278,7 +318,6 @@ app.post("/sacramentos", async (request, response) => {
 
     await client.query("BEGIN");
 
-    
     const parroquiaSistema = await client.query(
       `SELECT id
        FROM parroquias
@@ -292,7 +331,6 @@ app.post("/sacramentos", async (request, response) => {
       );
     }
 
-    
     const parroquiaEvento = await client.query(
       `SELECT nombre
        FROM parroquias
@@ -304,7 +342,6 @@ app.post("/sacramentos", async (request, response) => {
       throw new Error("La parroquia seleccionada no existe.");
     }
 
-    
     const resultadoRegistro = await client.query(
       `INSERT INTO registros_sacramentales (
         parroquia_id,
@@ -329,7 +366,7 @@ app.post("/sacramentos", async (request, response) => {
       [
         parroquiaSistema.rows[0].id,
         tipo_sacramento,
-        tipo_sacramento === "matrimonio" ? null : feligres_id,
+        tipo_sacramento === "matrimonio" ? null : (feligres_id ?? null),
         fecha_evento,
         parroquiaEvento.rows[0].nombre,
         oficiante,
@@ -345,7 +382,8 @@ app.post("/sacramentos", async (request, response) => {
 
     const registroId = resultadoRegistro.rows[0].id;
 
-    // Insertar los participantes relacionados con el registro.
+    // Guardar los participantes relacionados con el registro.
+    // Si la persona es nueva, feligres_id se guarda como NULL.
     for (const participante of participantes) {
       await client.query(
         `INSERT INTO participantes_sacramentos (
@@ -357,8 +395,8 @@ app.post("/sacramentos", async (request, response) => {
         VALUES ($1, $2, $3, $4)`,
         [
           registroId,
-          participante.feligres_id || null,
-          participante.rol_participacion,
+          participante.feligres_id ?? null,
+          participante.rol_participacion.trim(),
           participante.nombre_completo.trim(),
         ]
       );
@@ -375,7 +413,10 @@ app.post("/sacramentos", async (request, response) => {
       try {
         await client.query("ROLLBACK");
       } catch (rollbackError) {
-        console.error("Error al revertir la transacción:", rollbackError.message);
+        console.error(
+          "Error al revertir la transacción:",
+          rollbackError.message
+        );
       }
     }
 
@@ -389,7 +430,6 @@ app.post("/sacramentos", async (request, response) => {
   }
 });
 
-
 app.use((_request, response) => {
   response.status(404).json({
     error: "Ruta no encontrada.",
@@ -399,7 +439,6 @@ app.use((_request, response) => {
 const server = app.listen(port, "0.0.0.0", () => {
   console.log(`API parroquial escuchando en el puerto ${port}.`);
 });
-
 
 async function shutdown(signal) {
   console.log(`Señal ${signal} recibida; cerrando conexiones.`);
