@@ -31,14 +31,11 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("PORT debe ser un número entero entre 1 y 65535.");
 }
 
-const allowedOrigins = [
-  ...(process.env.FRONTEND_ORIGINS || "http://localhost:5173")
-    .split(",")
-    .map((origin) => origin.trim())
-    .filter(Boolean),
-  "http://localhost:8443",
-];
 
+const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 const pool = new Pool({ connectionString });
 
 pool.on("error", (error) => {
