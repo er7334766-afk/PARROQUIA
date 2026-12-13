@@ -565,6 +565,34 @@ app.post("/sacramentos", async (request, response) => {
   }
 });
 
+/*     -------TOTALES DE SACRAMENTOS-------       */
+
+app.get("/sacramentos/totales", async (_request, response) => {
+  try {
+    const resultado = await pool.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE tipo_sacramento = 'bautismo') AS bautismo,
+        COUNT(*) FILTER (WHERE tipo_sacramento = 'comunion') AS comunion,
+        COUNT(*) FILTER (WHERE tipo_sacramento = 'confirmacion') AS confirmacion,
+        COUNT(*) FILTER (WHERE tipo_sacramento = 'matrimonio') AS matrimonio
+      FROM registros_sacramentales
+    `);
+
+    response.json({
+      bautismo: Number(resultado.rows[0].bautismo),
+      comunion: Number(resultado.rows[0].comunion),
+      confirmacion: Number(resultado.rows[0].confirmacion),
+      matrimonio: Number(resultado.rows[0].matrimonio),
+    });
+  } catch (error) {
+    console.error("Error al consultar totales de sacramentos:", error.message);
+
+    response.status(500).json({
+      error: "No se pudieron obtener los totales de sacramentos.",
+    });
+  }
+});
+
 app.put("/feligreses/:id", async (request, response) => {
   try {
     const {

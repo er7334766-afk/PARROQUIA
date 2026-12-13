@@ -13,6 +13,7 @@ import {
   IdCard,
   MapPin,
   NotebookPen,
+  FileText,
   Pencil,
   Plus,
   Search,
@@ -320,7 +321,7 @@ return person.lastNames.toLowerCase().includes(needle);
             <h2 className="text-[20px] font-bold">Listado de feligreses</h2>
           </div>
           <span className="inline-flex items-center gap-2 self-start rounded-full bg-[#4FA3E3] px-4 py-1.5 text-[11px] font-bold text-white">
-            <Users size={15} /> 1,250
+            <Users size={15} /> {people.length.toLocaleString("es-HN")}
           </span>
         </div>
 
@@ -465,7 +466,7 @@ return person.lastNames.toLowerCase().includes(needle);
           </table>
         </div>
         <div className="mt-5 flex flex-col gap-3 text-[11px] text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>1 - {results.length} de 1,250 registros</span>
+          <span>1 - {results.length} de {people.length} registros</span>
           <div className="flex items-center gap-1">
             {["1", "2", "3", "…", "250"].map((page, index) => (
               <button
@@ -571,7 +572,16 @@ function HistoryTab({
                     onClick={() => onOpenCertificate(item.kind)}
                     className="text-[11px] font-bold text-[#0F5CA9] underline"
                   >
+                    <FileText size={12} />
                     Ver certificado
+                  </button>
+
+                  <button
+                    type="button"
+                    className="flex items-center gap-1 rounded-lg border border-[#0F5CA9] px-3 py-2 text-[10px] font-bold text-[#002B5C]"
+                  >
+                    <Pencil size={12} />
+                    Editar acta
                   </button>
                 </>
               ) : (
