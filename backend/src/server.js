@@ -32,11 +32,12 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 
-const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
-const pool = new Pool({ connectionString });
+const pool = new Pool({
+  connectionString,
+  ssl: {
+    rejectUnauthorized: false,
+  },
+});
 
 pool.on("error", (error) => {
   console.error(
@@ -44,7 +45,11 @@ pool.on("error", (error) => {
     error.message
   );
 });
-
+const allowedOrigins = (process.env.FRONTEND_ORIGINS || "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+  
 const app = express();
 
 app.disable("x-powered-by");
@@ -107,6 +112,45 @@ app.get("/parroquias", async (_request, response) => {
   }
 });
 
+/*     -------FELIGRESES-------       */
+
+app.get("/feligreses", async (request, response) => {
+  try {
+    const resultado = await pool.query(
+      `SELECT
+        id,
+        nombres,
+        apellidos,
+        numero_identidad,
+        TO_CHAR(fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento,
+        sexo,
+        estado_civil,
+        telefono,
+        telefono_emergencia,
+        direccion,
+        lugar_origen,
+        estado,
+        observaciones,
+        TO_CHAR(fecha_registro, 'YYYY-MM-DD') AS fecha_registro,
+        creado_en
+      FROM feligreses
+      WHERE parroquia_id = $1
+      ORDER BY apellidos, nombres`,
+      [1]
+    );
+
+    return response.status(200).json({
+      feligreses: resultado.rows,
+    });
+  } catch (error) {
+    console.error("Error al obtener feligreses:", error.message);
+
+    return response.status(500).json({
+      error: "No se pudieron obtener los feligreses.",
+    });
+  }
+});
+
 app.get("/feligreses/buscar", async (request, response) => {
   const termino = String(request.query.q ?? "").trim();
 
@@ -151,6 +195,100 @@ app.get("/feligreses/buscar", async (request, response) => {
     });
   }
 });
+
+
+app.post("/feligreses", async (request, response) => {
+  try {
+    const {
+      nombres,
+      apellidos,
+      numero_identidad,
+      fecha_nacimiento,
+      sexo,
+      estado_civil,
+      telefono,
+      telefono_emergencia,
+      direccion,
+      lugar_origen,
+      observaciones,
+    } = request.body;
+
+    if (!nombres?.trim() || !apellidos?.trim()) {
+      return response.status(400).json({
+        error: "Los nombres y apellidos son obligatorios.",
+      });
+    }
+
+    const resultado = await pool.query(
+      `INSERT INTO feligreses (
+        parroquia_id,
+        nombres,
+        apellidos,
+        numero_identidad,
+        fecha_nacimiento,
+        sexo,
+        estado_civil,
+        telefono,
+        telefono_emergencia,
+        direccion,
+        lugar_origen,
+        observaciones
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6,
+        $7, $8, $9, $10, $11, $12
+      )
+      RETURNING
+        id,
+        nombres,
+        apellidos,
+        numero_identidad,
+        TO_CHAR(fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento,
+        sexo,
+        estado_civil,
+        telefono,
+        telefono_emergencia,
+        direccion,
+        lugar_origen,
+        estado,
+        observaciones,
+        TO_CHAR(fecha_registro, 'YYYY-MM-DD') AS fecha_registro,
+        creado_en`,
+      [
+        1,
+        nombres.trim(),
+        apellidos.trim(),
+        numero_identidad || null,
+        fecha_nacimiento || null,
+        sexo || null,
+        estado_civil || null,
+        telefono || null,
+        telefono_emergencia || null,
+        direccion || null,
+        lugar_origen || null,
+        observaciones || null,
+      ]
+    );
+
+    return response.status(201).json({
+      mensaje: "Feligrés registrado correctamente.",
+      feligres: resultado.rows[0],
+    });
+  } catch (error) {
+    console.error("Error al registrar feligrés:", error.message);
+
+    return response.status(500).json({
+      error: "No se pudo registrar el feligrés.",
+    });
+  }
+});
+
+
+
+
+
+
+/*     -------SACRAMENTOS-------       */
 
 app.post("/sacramentos", async (request, response) => {
   const {
@@ -424,6 +562,94 @@ app.post("/sacramentos", async (request, response) => {
     });
   } finally {
     client?.release();
+  }
+});
+
+app.put("/feligreses/:id", async (request, response) => {
+  try {
+    const {
+      nombres,
+      apellidos,
+      numero_identidad,
+      fecha_nacimiento,
+      sexo,
+      estado_civil,
+      telefono,
+      telefono_emergencia,
+      direccion,
+      lugar_origen,
+      estado,
+      observaciones,
+    } = request.body;
+
+    const resultado = await pool.query(
+      `UPDATE feligreses
+       SET
+         nombres = $1,
+         apellidos = $2,
+         numero_identidad = $3,
+         fecha_nacimiento = $4,
+         sexo = $5,
+         estado_civil = $6,
+         telefono = $7,
+         telefono_emergencia = $8,
+         direccion = $9,
+         lugar_origen = $10,
+         estado = $11,
+         observaciones = $12,
+         actualizado_en = NOW()
+       WHERE id = $13
+         AND parroquia_id = $14
+       RETURNING
+         id,
+         nombres,
+         apellidos,
+         numero_identidad,
+         TO_CHAR(fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento,
+         sexo,
+         estado_civil,
+         telefono,
+         telefono_emergencia,
+         direccion,
+         lugar_origen,
+         estado,
+         observaciones,
+         TO_CHAR(fecha_registro, 'YYYY-MM-DD') AS fecha_registro,
+         creado_en`,
+      [
+        nombres,
+        apellidos,
+        numero_identidad || null,
+        fecha_nacimiento || null,
+        sexo || null,
+        estado_civil || null,
+        telefono || null,
+        telefono_emergencia || null,
+        direccion || null,
+        lugar_origen || null,
+        estado || "activo",
+        observaciones || null,
+        request.params.id,
+        1,
+      ]
+    );
+
+    if (resultado.rowCount === 0) {
+      return response.status(404).json({
+        error: "No se encontró el feligrés.",
+      });
+    }
+
+    return response.status(200).json({
+      mensaje: "Feligrés actualizado correctamente.",
+      feligres: resultado.rows[0],
+    });
+  } catch (error) {
+    console.error("Error al modificar feligrés:", error.message);
+
+    return response.status(500).json({
+      error: "No se pudieron guardar los cambios.",
+    });
   }
 });
 
