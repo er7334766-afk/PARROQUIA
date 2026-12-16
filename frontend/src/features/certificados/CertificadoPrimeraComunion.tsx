@@ -90,13 +90,13 @@ export const CertificadoPrimeraComunion: React.FC<CertificadoPrimeraComunionProp
   return (
     <div className="cert-screen-wrap">
       <div className="cert-actions no-print">
-        <button
+      {/*  <button
           type="button"
           className="btn-primary no-print"
           onClick={() => window.print()}
         >
           Imprimir Certificado de Primera Comunión (Carta)
-        </button>
+          </button>*/}
       </div>
 
       <section className="cert-sheet" aria-label="Certificado de Primera Comunión">

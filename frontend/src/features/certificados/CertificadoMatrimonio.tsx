@@ -86,13 +86,13 @@ export const CertificadoMatrimonio: React.FC<CertificadoMatrimonioProps> = ({
   return (
     <div className="cert-screen-wrap">
       <div className="cert-actions no-print">
-        <button
+        {/*<button
           type="button"
           className="btn-primary no-print"
           onClick={() => window.print()}
         >
           Imprimir Certificado de Matrimonio (Carta)
-        </button>
+            </button>*/}
       </div>
 
       <section className="cert-sheet" aria-label="Certificado de Celebración Matrimonial">
