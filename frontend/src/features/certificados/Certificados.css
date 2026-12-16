@@ -227,10 +227,22 @@
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+    overflow: visible !important;
+    height: auto !important;
   }
 
+  aside,
+  header,
   .no-print {
     display: none !important;
+  }
+
+  .lg\:pl-\[230px\],
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: none !important;
+    width: 100% !important;
   }
 
   .cert-screen-wrap {
@@ -244,6 +256,9 @@
     min-height: 10.4in !important;
     padding: 0.15in !important;
     box-shadow: none !important;
+    overflow: visible !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   .cert-border-blue {
