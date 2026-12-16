@@ -209,26 +209,13 @@
 
 @page {
   size: letter;
-  margin: 0.2in;
+  margin: 0.15in;
 }
 
 @media print {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
+  * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-  }
-
-  html,
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    overflow: visible !important;
-    height: auto !important;
   }
 
   aside,
@@ -237,50 +224,50 @@
     display: none !important;
   }
 
-  .lg\:pl-\[230px\],
-  main {
-    padding: 0 !important;
-    margin: 0 !important;
-    max-width: none !important;
-    width: 100% !important;
-  }
-
+  html,
+  body,
+  #root,
+  .cert-print-root,
   .cert-preview-container,
-  .cert-preview-container > *,
-  .cert-print-root {
-    min-height: auto !important;
+  .cert-screen-wrap,
+  main,
+  .lg\:pl-\[230px\] {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
     height: auto !important;
     margin: 0 !important;
-    margin-top: 0 !important;
     padding: 0 !important;
-    padding-top: 0 !important;
-    background: transparent !important;
-  }
-
-  .cert-screen-wrap {
-    padding: 0 !important;
-    margin: 0 !important;
-    display: block !important;
+    overflow: visible !important;
+    background: #ffffff !important;
   }
 
   .cert-sheet {
-    position: relative !important;
-    top: 0 !important;
-    margin-top: 0 !important;
+    display: block !important;
+    position: static !important;
     width: 100% !important;
-    min-height: auto !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
     height: auto !important;
-    padding: 0.08in !important;
+    margin: 0 !important;
+    padding: 0.1in !important;
     box-shadow: none !important;
     overflow: visible !important;
-    break-inside: auto;
-    page-break-inside: auto;
+    background: var(--sheet-bg) !important;
+    color: var(--ink) !important;
   }
 
   .cert-border-blue {
-    min-height: auto !important;
-    padding: 0.28in 0.38in !important;
-    border-width: 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0.3in 0.38in !important;
+    border: 10px solid var(--royal-blue) !important;
+    background: #f5f7f9 !important;
   }
 
   .cert-top {
@@ -289,15 +276,15 @@
 
   .cert-body-text {
     font-size: 0.85rem !important;
-    line-height: 1.48 !important;
+    line-height: 1.5 !important;
   }
 
   .cert-body-text p {
-    margin-bottom: 0.42rem !important;
+    margin-bottom: 0.45rem !important;
   }
 
   .cert-emblem-slot {
-    border: none;
-    background: transparent;
+    border: none !important;
+    background: transparent !important;
   }
 }
