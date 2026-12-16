@@ -438,12 +438,15 @@ export default function SacramentForm({
 
     const currentRecordId = recordId;
     let cancelled = false;
+
     async function loadRecord() {
       setLoadingRecord(true);
       setRecordError("");
+
       try {
         const response = await apiFetch(`/sacramentos/${encodeURIComponent(currentRecordId)}`);
         const result: unknown = await response.json();
+
         if (!response.ok) {
           throw new Error(
             result &&
@@ -454,6 +457,7 @@ export default function SacramentForm({
               : "No se pudo cargar el sacramento.",
           );
         }
+
         if (
           !result ||
           typeof result !== "object" ||
@@ -465,6 +469,7 @@ export default function SacramentForm({
         }
 
         const raw = result.sacramento as Record<string, unknown>;
+
         if (
           raw.id !== currentRecordId ||
           typeof raw.id !== "string" ||
@@ -474,6 +479,7 @@ export default function SacramentForm({
         ) {
           throw new Error("El sacramento no coincide con el tipo que se va a editar.");
         }
+
         const additional =
           raw.datos_adicionales &&
           typeof raw.datos_adicionales === "object" &&
@@ -484,6 +490,7 @@ export default function SacramentForm({
                 ),
               )
             : {};
+
         const participants = raw.participantes.map((participant) => {
           if (
             !participant ||
@@ -495,6 +502,7 @@ export default function SacramentForm({
           ) {
             throw new Error("La lista de participantes del sacramento no es válida.");
           }
+
           return {
             feligres_id:
               "feligres_id" in participant && typeof participant.feligres_id === "string"
@@ -504,6 +512,7 @@ export default function SacramentForm({
             nombre_completo: participant.nombre_completo,
           };
         });
+
         const loaded: SacramentRecord = {
           id: raw.id,
           tipo_sacramento: kind,
@@ -521,7 +530,9 @@ export default function SacramentForm({
           datos_adicionales: additional,
           participantes: participants,
         };
+
         const fieldNames = sacramentFields[kind];
+
         const values = {
           ...additional,
           libro_no: loaded.numero_libro ?? "",
@@ -534,18 +545,22 @@ export default function SacramentForm({
           [fieldNames.fechaEmision]: loaded.fecha_emision ?? "",
           observaciones: loaded.observaciones ?? "",
         };
+
         if (!cancelled) {
           setRecordData(loaded);
           setInitialValues(values);
           setSelectedParishionerId(loaded.feligres_id);
+
           setSelectedSpouseId(
             participants.find((participant) => participant.rol_participacion === "esposo")
               ?.feligres_id ?? null,
           );
+
           setSelectedWifeId(
             participants.find((participant) => participant.rol_participacion === "esposa")
               ?.feligres_id ?? null,
           );
+
           setSearchMessage("Editando un sacramento registrado en esta parroquia.");
         }
       } catch (error) {
@@ -560,6 +575,7 @@ export default function SacramentForm({
     }
 
     void loadRecord();
+
     return () => {
       cancelled = true;
     };
@@ -601,7 +617,6 @@ export default function SacramentForm({
       setSearchMessage("Buscando feligreses...");
 
       const response = await apiFetch(`/feligreses/buscar?q=${encodeURIComponent(term)}`);
-
       const data = await response.json();
 
       if (!response.ok) {
@@ -638,8 +653,8 @@ export default function SacramentForm({
 
       setSearchMessage(
         results.length === 0
-          ? "No se encontraron feligreses. Puedes escribir los datos manualmente."
-          : `${results.length} feligrés(es) encontrado(s). Selecciona uno o escribe los datos manualmente.`
+          ? "No se encontraron feligreses. Primero debes registrarlo en el módulo de Feligreses."
+          : `${results.length} feligrés(es) encontrado(s). Selecciona el registro correspondiente. Puedes corregir sus datos en el formulario.`
       );
     } catch (error) {
       setSearchResults([]);
@@ -667,8 +682,9 @@ export default function SacramentForm({
         setSelectedSpouseId(parishioner.id);
 
         setSearchMessage(
-          `Esposo seleccionado: ${parishioner.name}. Puedes seleccionar a la esposa o reemplazar al esposo.`
+          `Esposo seleccionado: ${parishioner.name}. Ahora selecciona a la esposa.`
         );
+
         return;
       }
 
@@ -682,8 +698,9 @@ export default function SacramentForm({
       setSelectedWifeId(parishioner.id);
 
       setSearchMessage(
-        `Esposa seleccionada: ${parishioner.name}. Puedes seleccionar al esposo o reemplazar a la esposa.`
+        `Esposa seleccionada: ${parishioner.name}. Ahora selecciona al esposo si todavía no lo has hecho.`
       );
+
       return;
     }
 
@@ -718,7 +735,7 @@ export default function SacramentForm({
     }
 
     setSearchMessage(
-      `Seleccionaste a ${parishioner.name}. Datos cargados en el formulario.`
+      `Seleccionaste a ${parishioner.name}. Datos cargados en el formulario. Puedes corregir el nombre si es necesario.`
     );
   }
 
@@ -739,6 +756,22 @@ export default function SacramentForm({
     const datos = Object.fromEntries(
       formData.entries()
     ) as Record<string, string>;
+
+    // Exigir que el feligrés esté seleccionado desde el registro de Feligreses.
+    if (kind !== "matrimonio" && !selectedParishionerId) {
+      setSearchMessage(
+        "Debes buscar y seleccionar un feligrés registrado antes de guardar este sacramento."
+      );
+      return;
+    }
+
+    // Para matrimonio, ambos contrayentes deben estar registrados y seleccionados.
+    if (kind === "matrimonio" && (!selectedSpouseId || !selectedWifeId)) {
+      setSearchMessage(
+        "Debes buscar y seleccionar tanto al esposo como a la esposa en el registro de Feligreses antes de guardar el matrimonio."
+      );
+      return;
+    }
 
     const participantesPorSacramento: Record<
       SacramentKind,
@@ -792,6 +825,7 @@ export default function SacramentForm({
         input?.setCustomValidity(
           "Ingrese solamente letras, espacios, puntos, apóstrofes o guiones."
         );
+
         input?.reportValidity();
         return;
       }
@@ -812,8 +846,7 @@ export default function SacramentForm({
       }
     }
 
-    // Los nombres de los contrayentes son obligatorios,
-    // pero pueden escribirse manualmente sin seleccionar feligreses.
+    // Verificar que los nombres de ambos contrayentes estén completos.
     const nombreEsposo = datos.nombre_completo_del_esposo?.trim() ?? "";
     const nombreEsposa = datos.nombre_completo_de_la_esposa?.trim() ?? "";
 
@@ -822,10 +855,9 @@ export default function SacramentForm({
       return;
     }
 
+    // Evitar que la misma persona sea seleccionada como ambos contrayentes.
     if (
       kind === "matrimonio" &&
-      selectedSpouseId &&
-      selectedWifeId &&
       selectedSpouseId === selectedWifeId
     ) {
       setSearchMessage(
@@ -872,16 +904,21 @@ export default function SacramentForm({
 
     try {
       setIsSaving(true);
-      setSearchMessage(recordId ? "Guardando cambios del sacramento..." : "Guardando registro sacramental...");
+
+      setSearchMessage(
+        recordId
+          ? "Guardando cambios del sacramento..."
+          : "Guardando registro sacramental..."
+      );
 
       const response = await apiFetch(
         recordId ? `/sacramentos/${encodeURIComponent(recordId)}` : "/sacramentos",
         {
-        method: recordId ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
+          method: recordId ? "PUT" : "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
         },
       );
 
@@ -899,6 +936,7 @@ export default function SacramentForm({
       setSearchMessage(
         resultado.mensaje || "Sacramento registrado correctamente."
       );
+
       recordEvent(
         "record",
         moduleName,
@@ -920,6 +958,7 @@ export default function SacramentForm({
 
   function clearForm() {
     if (recordId) return;
+
     formRef.current?.reset();
     setSelectedParishionerId(null);
     setSelectedSpouseId(null);
@@ -931,15 +970,25 @@ export default function SacramentForm({
   }
 
   if (recordId && loadingRecord) {
-    return <p role="status" className="mx-auto max-w-[1080px] p-8 text-center">Cargando sacramento…</p>;
+    return (
+      <p role="status" className="mx-auto max-w-[1080px] p-8 text-center">
+        Cargando sacramento…
+      </p>
+    );
   }
+
   if (recordId && (recordError || !recordData || !initialValues)) {
     return (
       <section className="mx-auto max-w-[1080px] p-8">
         <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
           {recordError || "No se pudo cargar el sacramento para editarlo."}
         </p>
-        <button type="button" onClick={onCancel} className="mt-4 text-sm font-bold text-[#0F5CA9]">
+
+        <button
+          type="button"
+          onClick={onCancel}
+          className="mt-4 text-sm font-bold text-[#0F5CA9]"
+        >
           Volver
         </button>
       </section>
@@ -959,6 +1008,7 @@ export default function SacramentForm({
 
       <div className="mb-4 flex min-h-12 items-center gap-3 rounded-full bg-gradient-to-r from-[#002B5C] via-[#0F5CA9] to-[#4FA3E3] px-5 text-white shadow-sm">
         <Church aria-hidden="true" className="size-5 shrink-0" />
+
         <h1 className="text-sm font-bold sm:text-base">
           {recordId ? `Editar acta · ${sacramentLabels[kind]}` : content.barTitle}
         </h1>
@@ -986,39 +1036,10 @@ export default function SacramentForm({
         onChangeCapture={(event) =>
           recordFieldChange(event.currentTarget, moduleName, event.target)
         }
-
-        onInput={(event) => {
-          const target = event.target;
-
-          if (!(target instanceof HTMLInputElement)) return;
-
-          if (
-            kind !== "matrimonio" &&
-            ["nombre_s_del_nino_a", "nombre_completo", "nombre_del_confirmando"].includes(target.name)
-          ) {
-            setSelectedParishionerId(null);
-
-            const fechaInput = formRef.current?.elements.namedItem(
-              "fecha_de_nacimiento"
-            ) as HTMLInputElement | null;
-
-            if (fechaInput) {
-              fechaInput.value = "";
-            }
-          }
-
-          if (target.name === "nombre_completo_del_esposo") {
-            setSelectedSpouseId(null);
-          }
-
-          if (target.name === "nombre_completo_de_la_esposa") {
-            setSelectedWifeId(null);
-          }
-        }}
-
       >
         <div className="mb-5 flex items-center justify-center gap-2">
           <BookOpen aria-hidden="true" className="size-5 text-[#DCA123]" />
+
           <h2 className="text-center text-base font-bold text-[#002B5C] sm:text-lg">
             {recordId ? `Editar registro de ${sacramentLabels[kind]}` : content.title}
           </h2>
@@ -1088,12 +1109,15 @@ export default function SacramentForm({
                   <p className="font-bold text-[#002B5C]">
                     {parishioner.name}
                   </p>
+
                   <p className="mt-1 text-[#526b7b]">
                     DNI: {parishioner.dni}
                   </p>
+
                   <p className="text-[#526b7b]">
                     Fecha de nacimiento: {parishioner.birth}
                   </p>
+
                   <p className="text-[#526b7b]">
                     Dirección: {parishioner.address}
                   </p>
