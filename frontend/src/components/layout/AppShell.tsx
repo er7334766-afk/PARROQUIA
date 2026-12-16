@@ -12,7 +12,6 @@ import {
   KeyRound,
   LogOut,
   Menu,
-  Settings,
   Users,
   UserPlus,
   X,
@@ -38,7 +37,6 @@ const navigation = [
   { id: "reportes", label: "Registro por mes", icon: FileBarChart },
   { id: "logs", label: "Eventos", icon: History },
   { id: "administracion", label: "Administración", icon: UserPlus },
-  { id: "configuracion", label: "Configuración", icon: Settings },
 ];
 
 const sacraments = [
@@ -85,7 +83,7 @@ export default function AppShell({
       ? navigation.filter(({ id }) => id === "certificados")
       : navigation.filter(({ id }) => {
           if (roleLabel === "administrador") {
-            return id !== "administracion" && id !== "parroquias" && id !== "configuracion";
+            return id !== "administracion" && id !== "parroquias";
           }
           return true;
         });

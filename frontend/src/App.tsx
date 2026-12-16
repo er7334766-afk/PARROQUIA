@@ -316,10 +316,6 @@ export default function App() {
       setModal("offline");
       return;
     }
-    if (requested === "configuracion") {
-      setModal("permissions");
-      return;
-    }
     if (
       currentUser?.role === "secretaria" &&
       requested !== "certificados" &&
