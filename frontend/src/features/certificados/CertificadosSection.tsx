@@ -89,7 +89,7 @@ export default function CertificadosSection({
 
   if (step === "preview" && paquete && selectedPerson) {
     return (
-      <div className="space-y-3">
+      <div className="cert-preview-container space-y-3">
         <div className="no-print mx-auto flex max-w-[8.5in] flex-wrap items-center justify-between gap-3 px-4 pt-3">
           <div className="flex flex-wrap items-center gap-2">
             <button

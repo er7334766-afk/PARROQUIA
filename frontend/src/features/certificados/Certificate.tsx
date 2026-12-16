@@ -55,7 +55,7 @@ export default function Certificate({
   };
 
   return (
-    <div className="min-h-screen bg-[#f3f6fb]">
+    <div className="cert-print-root min-h-screen bg-[#f3f6fb]">
       <div className="no-print mx-auto flex max-w-[8.5in] items-center justify-between px-4 pt-4">
         <button
           type="button"
