@@ -209,7 +209,7 @@
 
 @page {
   size: letter;
-  margin: 0.25in;
+  margin: 0.2in;
 }
 
 @media print {
@@ -253,16 +253,32 @@
 
   .cert-sheet {
     width: 100% !important;
-    min-height: 10.4in !important;
-    padding: 0.15in !important;
+    min-height: auto !important;
+    height: auto !important;
+    padding: 0.08in !important;
     box-shadow: none !important;
     overflow: visible !important;
-    break-inside: avoid;
-    page-break-inside: avoid;
+    break-inside: auto;
+    page-break-inside: auto;
   }
 
   .cert-border-blue {
-    min-height: 10.1in !important;
+    min-height: auto !important;
+    padding: 0.28in 0.38in !important;
+    border-width: 10px !important;
+  }
+
+  .cert-top {
+    margin-bottom: 0.55rem !important;
+  }
+
+  .cert-body-text {
+    font-size: 0.85rem !important;
+    line-height: 1.48 !important;
+  }
+
+  .cert-body-text p {
+    margin-bottom: 0.42rem !important;
   }
 
   .cert-emblem-slot {
