@@ -26,6 +26,15 @@ const ORDEN_CERTIFICADOS: CertificateKind[] = [
   "matrimonio",
 ];
 
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export default function CertificadosSection({
   onBack,
   showBack = true,
@@ -87,6 +96,76 @@ export default function CertificadosSection({
     setStep("preview");
   };
 
+  const handlePrintCertificate = () => {
+    const sheetEl = document.querySelector(".cert-print-root .cert-sheet");
+    if (!sheetEl) {
+      window.print();
+      return;
+    }
+
+    const printWindow = window.open("", "_blank", "width=950,height=750");
+    if (!printWindow) {
+      window.print();
+      return;
+    }
+
+    const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+      .map((node) => node.outerHTML)
+      .join("\n");
+
+    const safeTitle = escapeHtml(`Certificado - ${selectedPerson?.nombreCompleto ?? ""}`);
+
+    printWindow.document.open();
+    printWindow.document.write(`
+      <!doctype html>
+      <html lang="es">
+        <head>
+          <meta charset="utf-8" />
+          <title>${safeTitle}</title>
+          ${styles}
+          <style>
+            @page {
+              size: letter;
+              margin: 0.15in;
+            }
+            html, body {
+              margin: 0 !important;
+              padding: 0 !important;
+              background: #ffffff !important;
+              -webkit-print-color-adjust: exact !important;
+              print-color-adjust: exact !important;
+            }
+            .print-page-wrap {
+              display: flex;
+              justify-content: center;
+              align-items: flex-start;
+              width: 100%;
+            }
+            .cert-sheet {
+              box-shadow: none !important;
+              margin: 0 !important;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-page-wrap">
+            ${sheetEl.outerHTML}
+          </div>
+          <script>
+            window.onload = () => {
+              setTimeout(() => {
+                window.focus();
+                window.print();
+                window.onafterprint = () => window.close();
+              }, 250);
+            };
+          </script>
+        </body>
+      </html>
+    `);
+    printWindow.document.close();
+  };
+
   if (step === "preview" && paquete && selectedPerson) {
     return (
       <div className="cert-preview-container space-y-3">
@@ -114,7 +193,7 @@ export default function CertificadosSection({
 
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={handlePrintCertificate}
             className="inline-flex items-center gap-2 rounded-lg bg-[#002B5C] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#0F5CA9]"
           >
             <Printer size={15} /> Imprimir certificado
